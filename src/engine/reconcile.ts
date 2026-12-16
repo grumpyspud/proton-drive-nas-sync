@@ -402,7 +402,9 @@ function deferWrite(ctx: ReconcileContext, relPath: string, why: string): void {
     const key = `${ctx.pairId}:${relPath}`;
     if (!deferredAnnounced.has(key)) {
         deferredAnnounced.add(key);
-        ctx.log(`deferred ${relPath}: still being written (${why}); will retry`);
+        const line = `deferred ${relPath}: still being written (${why}); will retry`;
+        ctx.log(line);
+        ctx.onProgress?.({ type: 'log', message: line });
     }
     ctx.onProgress?.({ type: 'item', action: 'skip', relPath, message: 'still being written: will retry' });
 }
