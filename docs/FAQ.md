@@ -215,6 +215,9 @@ Three independent barriers, applied in both directions:
    go to Proton Drive's trash, local files go to a hidden `.pdn-trash` folder.
    Permanent delete is a separate, explicit action.
 
+### What happens if I copy a large file into a synced folder?
+The app waits for it to finish. A local file modified (mtime or ctime) within the last `PDN_SETTLE_SECONDS` (default: the sync interval minus 5s, so 25s) is skipped for that tick with a "still being written" note, and picked up on a later tick once it has been quiet for that long. A file that changes while it is being hashed is deferred the same way. Nothing is recorded for a deferred file, so there are no hash or size mismatch failures. A file that is appended to continuously (for example a live log) will not sync until it stops growing.
+
 ### What happens if one file fails?
 
 Skip-on-error. A single failed hash/upload/download is logged and skipped; the

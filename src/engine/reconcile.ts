@@ -11,6 +11,8 @@ import { NetRateMeter } from './netrate';
 import { checkDeletionTripwire, DeletionTripwireError } from './safety';
 import { drain } from './util';
 import { driveMtime, driveSize } from './walk';
+import { isFresh, sameSig, writeSig } from './settle';
+import { SETTLE_SECONDS } from '../config';
 import type { DriveEntry, LocalEntry } from './walk';
 
 /** Per-cycle result counters. Identical shape to the full walk's summary. */
@@ -392,6 +394,19 @@ export async function reconcileFolder(ctx: ReconcileContext, relPath: string): P
  * so the delta engine can invoke it per targeted node. `checkAbort` sits
  * outside the try so a pause/stop throws SyncAbortedError, not skip-on-error.
  */
+/** Files already announced as deferred (log once, not every tick). */
+const deferredAnnounced = new Set<string>();
+
+function deferWrite(ctx: ReconcileContext, relPath: string, why: string): void {
+    ctx.result.skipped++;
+    const key = `${ctx.pairId}:${relPath}`;
+    if (!deferredAnnounced.has(key)) {
+        deferredAnnounced.add(key);
+        ctx.log(`deferred ${relPath}: still being written (${why}); will retry`);
+    }
+    ctx.onProgress?.({ type: 'item', action: 'skip', relPath, message: 'still being written: will retry' });
+}
+
 export async function reconcileFile(ctx: ReconcileContext, relPath: string): Promise<void> {
     ctx.checkAbort();
     if (ctx.isUnderDeletedFolder(relPath)) return; // covered by the folder deletion
@@ -425,9 +440,24 @@ export async function reconcileFile(ctx: ReconcileContext, relPath: string): Pro
             if (S && S.localSha1 && S.localSize === L.size && S.localMtime === L.mtimeMs) {
                 localSha1 = S.localSha1;
             } else {
+                // Never hash/upload a file that may still be being written: the
+                // hash, declared size and streamed bytes could never agree, and a
+                // stale baseline would be recorded. Nothing is written to sync.db,
+                // so the next tick's stat-scan sees it as changed and retries.
+                const before = await writeSig(L.absPath);
+                if (isFresh(before) || before.size !== L.size || before.mtimeMs !== L.mtimeMs) {
+                    deferWrite(ctx, relPath, `modified within the last ${SETTLE_SECONDS}s or changed since scan`);
+                    return;
+                }
                 ctx.filesHashed++;
                 ctx.emitHashing(relPath);
                 localSha1 = await sha1OfFile(L.absPath);
+                const after = await writeSig(L.absPath);
+                if (!sameSig(before, after)) {
+                    deferWrite(ctx, relPath, 'changed while hashing');
+                    return;
+                }
+                deferredAnnounced.delete(`${ctx.pairId}:${relPath}`);
             }
         }
 

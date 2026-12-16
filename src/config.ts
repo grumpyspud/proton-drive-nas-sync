@@ -98,3 +98,20 @@ export const LOCAL_PRUNE = (process.env.PDN_LOCAL_PRUNE ?? 'on').trim().toLowerC
  * periodic scan entirely (only add/remove/rename are detected).
  */
 export const FULL_SCAN_INTERVAL = Math.max(0, Number.parseInt(process.env.PDN_FULL_SCAN_INTERVAL ?? '300', 10) || 0);
+
+/**
+ * Settle window (ms): a local file whose mtime OR ctime is newer than this is
+ * treated as "still being written" and deferred to a later tick instead of
+ * being hashed/uploaded (a growing file can never match its own hash/size).
+ * ctime is included because copies that preserve mtime (Explorer, cp -p,
+ * rsync -t) still bump ctime on every write. Default = realtime interval - 5s
+ * (25s at the default 30s), so it follows PDN_REALTIME_INTERVAL. Override with
+ * PDN_SETTLE_SECONDS (0 disables the age check; the stat-before/after-hash
+ * stability check always runs).
+ */
+const SETTLE_RAW = process.env.PDN_SETTLE_SECONDS;
+const SETTLE_PARSED = SETTLE_RAW === undefined || SETTLE_RAW.trim() === '' ? NaN : Number.parseInt(SETTLE_RAW, 10);
+export const SETTLE_SECONDS = Number.isFinite(SETTLE_PARSED) && SETTLE_PARSED >= 0
+    ? SETTLE_PARSED
+    : Math.max(0, REALTIME_INTERVAL_SECONDS - 5);
+export const SETTLE_MS = SETTLE_SECONDS * 1000;
