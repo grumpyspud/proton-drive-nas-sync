@@ -114,6 +114,7 @@ are never written to disk. On restart the app resumes the session automatically.
 | `PDN_LOCAL_PRUNE` | `on` | Prune the local stat-scan with directory mtimes: each tick stats only directories and descends into the ones whose mtime changed (add/remove/rename), skipping per-file stats for unchanged folders. `off` restores the always-full scan. |
 | `PDN_FULL_SCAN_INTERVAL` | `300` | Seconds between full local scans while `PDN_LOCAL_PRUNE` is on. A full scan re-stats every file, so it is the only thing that catches in-place content edits (a directory mtime does not change on a content-only write). `0` disables the periodic scan. |
 | `PDN_REALTIME_INTERVAL` | `30` | Seconds between sync ticks (the event-feed poll + local stat-scan loop). Clamped to 10-60. |
+| `PDN_SETTLE_SECONDS` | `PDN_REALTIME_INTERVAL` - 5 (25 at the default) | A local file whose mtime or ctime is newer than this is treated as still being written and deferred to a later tick instead of being hashed/uploaded. Follows `PDN_REALTIME_INTERVAL` unless set. `0` disables the age check (a file that changes while being hashed is still deferred). |
 | `PDN_DELTA` | `on` | Set `off` to disable the surgical delta engine and full-walk every pair each tick (the original behavior). |
 
 The default `disk` cache writes each Drive entity to a SQLite database on disk
