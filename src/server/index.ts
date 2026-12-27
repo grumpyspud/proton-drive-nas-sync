@@ -10,7 +10,7 @@ import { configDir, loadMasterKey } from '../crypto/keySource';
 import { AUTH_METHOD, DELTA_ENABLED, REALTIME_INTERVAL_SECONDS, FULL_SCAN_INTERVAL } from '../config';
 import { listLocalDir, mkdirLocal } from '../fs/browse';
 import { isReservedDirName } from '../fs/reserved';
-import { dataMountPaths, isSafeLocalPath } from '../fs/volumes';
+import { dataMountPaths, isSafeLocalPath, NO_STORAGE_MESSAGE } from '../fs/volumes';
 import { resolveTls, type TlsConfig } from './tls';
 import { findFolder, findOrCreateFolderPath, mkdirDrive } from '../fs/folders';
 import { nodeName } from '../fs/files';
@@ -808,6 +808,10 @@ app.post('/api/pairs', requireAuth, async (req, res) => {
     }
     if (!isSafeLocalPath(localDir)) {
         const vols = dataMountPaths().join(', ');
+        if (!vols) {
+            res.status(400).json({ error: NO_STORAGE_MESSAGE });
+            return;
+        }
         res.status(400).json({ error: `Local folder must be inside a mounted volume (${vols}). "${localDir}" is inside the container and would be lost on rebuild.` });
         return;
     }
@@ -905,6 +909,10 @@ app.post('/api/device-syncs', requireAuth, async (req, res) => {
     const { localDir, deviceUids, autoAddRemove } = (req.body ?? {}) as DeviceSyncBody;
     if (!localDir || !isSafeLocalPath(localDir)) {
         const vols = dataMountPaths().join(', ');
+        if (!vols) {
+            res.status(400).json({ error: NO_STORAGE_MESSAGE });
+            return;
+        }
         res.status(400).json({ error: `Local folder must be inside a mounted volume (${vols}).` });
         return;
     }

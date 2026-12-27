@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { isReservedDirName } from './reserved';
-import { containingDataMount, dataMountPaths } from './volumes';
+import { containingDataMount, dataMountPaths, NO_STORAGE_MESSAGE } from './volumes';
 
 export interface DirFolder {
     name: string;
@@ -24,7 +24,9 @@ export interface DirListing {
 
 /** The first data mount (the default the local picker starts at). */
 function firstRoot(): string {
-    return dataMountPaths()[0] ?? '/data';
+    const first = dataMountPaths()[0];
+    if (!first) throw new Error(NO_STORAGE_MESSAGE);
+    return first;
 }
 
 /** Resolves `requested` (absolute, or relative to the first mount). */

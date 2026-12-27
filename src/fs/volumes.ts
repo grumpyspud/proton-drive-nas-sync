@@ -3,6 +3,9 @@ import path from 'node:path';
 import { CACHE_DIR } from '../config';
 import { configDir } from '../crypto/keySource';
 
+/** Shown when no data volume is mounted into the container. */
+export const NO_STORAGE_MESSAGE = 'No storage is mounted. Bind-mount a host folder into the container (for example ./data:/data) and restart.';
+
 // Pseudo/virtual filesystems we never want to surface as "storage".
 const PSEUDO_FS = new Set([
     'proc', 'sysfs', 'devtmpfs', 'devpts', 'tmpfs', 'cgroup', 'cgroup2',
@@ -30,8 +33,18 @@ function isSystemMountPoint(mp: string): boolean {
     return SYSTEM_MOUNT_PREFIXES.some((p) => mp === p || mp.startsWith(`${p}/`));
 }
 
+/**
+ * Docker creates an anonymous volume for every VOLUME path in the image that
+ * the user did not mount (the Dockerfile declares /data). It shows up in
+ * mountinfo as a real mount, but its source is a 64-hex-named directory under
+ * `.../volumes/<id>/_data` inside Docker's own storage - not the user's NAS.
+ * Treat it as "nothing mounted" so /data stays hidden until a real bind mount
+ * (or named volume) is attached.
+ */
+const ANON_VOLUME_ROOT = /\/volumes\/[0-9a-f]{64}\/_data$/;
+
 /** Parse /proc/self/mountinfo and return the bind-mounted data paths. */
-function detectDataMountPaths(mountInfo: string): string[] {
+export function detectDataMountPaths(mountInfo: string): string[] {
     const paths: string[] = [];
     const seen = new Set<string>();
     for (const line of mountInfo.split('\n')) {
@@ -43,6 +56,8 @@ function detectDataMountPaths(mountInfo: string): string[] {
         if (!fstype || PSEUDO_FS.has(fstype)) continue;
         const mountField = parts[4];
         if (!mountField) continue;
+        const sourceRoot = parts[3] ? unescapeMountField(parts[3]) : '';
+        if (ANON_VOLUME_ROOT.test(sourceRoot)) continue;
         const mountPoint = unescapeMountField(mountField);
         if (!mountPoint) continue;
         if (isSystemMountPoint(mountPoint)) continue;
@@ -50,21 +65,21 @@ function detectDataMountPaths(mountInfo: string): string[] {
         seen.add(mountPoint);
         paths.push(mountPoint);
     }
-    if (paths.length === 0) paths.push('/data');
     return paths;
 }
 
 /**
  * Data volumes = every non-system, non-pseudo filesystem bind-mounted into the
  * container (e.g. /data, or NAS shares under /data/<name>). /config and the
- * container's own overlay/root are excluded. Falls back to /data if no mounts
- * are detected.
+ * container's own overlay/root are excluded, as are unmounted (anonymous)
+ * Docker volumes. Returns an empty list when nothing is mounted, so the UI
+ * hides storage instead of offering a path that lives inside the container.
  */
 export function dataMountPaths(): string[] {
     try {
         return detectDataMountPaths(readFileSync('/proc/self/mountinfo', 'utf8'));
     } catch {
-        return ['/data'];
+        return [];
     }
 }
 

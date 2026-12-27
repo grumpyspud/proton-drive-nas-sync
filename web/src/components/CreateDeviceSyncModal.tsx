@@ -60,7 +60,7 @@ export function CreateDeviceSyncModal({ volumes, claimedUids, autoAddTaken, onCr
 
                 <div className="field">
                     <span>NAS / local folder</span>
-                    <FolderBrowser mode="local" value={localDir} onChange={setLocalDir} placeholder="/data" volumes={volumes.map((v) => v.path)} />
+                    <FolderBrowser mode="local" value={localDir} onChange={setLocalDir} placeholder="Choose a folder" volumes={volumes.map((v) => v.path)} />
                 </div>
 
                 <div className="field">

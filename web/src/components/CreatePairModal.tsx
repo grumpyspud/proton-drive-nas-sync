@@ -92,7 +92,7 @@ export function CreatePairModal({ volumes, pairs, onCreated, onClose }: Props) {
                 <div className="create-grid">
                     <div className="field">
                         <span>NAS / local folder</span>
-                        <FolderBrowser mode="local" value={localDir} onChange={setLocalDir} placeholder="/data" volumes={volumes.map((v) => v.path)} />
+                        <FolderBrowser mode="local" value={localDir} onChange={setLocalDir} placeholder="Choose a folder" volumes={volumes.map((v) => v.path)} />
                     </div>
                     <div className="field">
                         <span>Proton Drive folder</span>
@@ -108,6 +108,12 @@ export function CreatePairModal({ volumes, pairs, onCreated, onClose }: Props) {
                 {sameLocal.length > 0 && (
                     <div className="alert-warn">
                         ⚠ This local folder is already synced by {sameLocal.length > 1 ? `${sameLocal.length} other pairs` : 'another pair'} to a different Drive folder. Local changes will mirror to all of them.
+                    </div>
+                )}
+                {volumes.length === 0 && (
+                    <div className="alert-warn">
+                        ⚠ No storage is mounted into the container. Bind-mount a host folder (for example
+                        ./data:/data) and restart before creating a pair.
                     </div>
                 )}
                 {!safe && (

@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { mkdir, rename, rm } from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
-import { dataMountPaths, isSafeLocalPath } from './volumes';
+import { dataMountPaths, isSafeLocalPath, NO_STORAGE_MESSAGE } from './volumes';
 
 export interface TrashItem {
     ts: number;
@@ -16,7 +16,8 @@ function trashRoot(localDir: string): string {
 
 /** Resolve + confine a pair's localDir under a bind-mounted data volume. */
 function resolveLocalDir(localDir: string): string {
-    const first = dataMountPaths()[0] ?? '/data';
+    const first = dataMountPaths()[0];
+    if (!first) throw new Error(NO_STORAGE_MESSAGE);
     const abs = isAbsolute(localDir) ? resolve(localDir) : resolve(first, localDir);
     if (!isSafeLocalPath(abs)) throw new Error('Pair folder is outside the allowed root');
     return abs;
