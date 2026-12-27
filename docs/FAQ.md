@@ -293,6 +293,14 @@ must do so under GPL-3.0 and make the source available.
 
 ## Other common questions
 
+### Do I have to mount my folders at `/data`?
+
+No. `/data` is only the conventional mount point. The app lists whatever you
+bind-mount into the container (for example `/Backups` or `/data/photos`) and
+only accepts pairs inside those mounts. An unmounted `/data` is hidden, and if
+nothing is mounted the app says so instead of offering a path inside the
+container that would be lost on update.
+
 ### Does it delete anything permanently?
 
 Not automatically. The sync engine only trashes (Drive) and recycles (local).

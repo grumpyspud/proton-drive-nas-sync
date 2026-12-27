@@ -242,7 +242,9 @@ The **Local storage** card sits above the **Proton Drive Storage** card and show
 every data volume bind-mounted into the container (for example a single `/data`,
 or separate `/data/photos` and `/data/documents` shares), with per-volume
 used/total and a fill bar. The container's own storage and `/config` are excluded
-automatically.
+automatically, and so is an unmounted `/data` (Docker's empty placeholder
+volume). If no storage is mounted at all, the card is hidden and the Create Pair
+dialog tells you to bind-mount a folder first.
 
 ## Proton Drive Storage
 

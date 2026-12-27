@@ -16,6 +16,12 @@ persistent paths:
 | `/config` | Encrypted session blob, sync database, and (optionally) the encryption keyfile. Must persist across restarts/rebuilds. |
 | `/data` | The local folders you pair with Proton Drive folders. Bind your NAS shares here. |
 
+The app only offers folders that are actually bind-mounted into the container.
+`/data` is the conventional mount point, not a requirement: any path works (for
+example `/Backups`). If nothing is mounted at `/data`, it is hidden from the UI
+(Docker's empty placeholder volume is ignored), and if nothing at all is
+mounted the app shows "No storage is mounted" and will not create pairs.
+
 The container runs as **root** by default (so bind-mounted NAS folders are
 writable out of the box). See [Security](#security) for hardening options.
 
