@@ -58,6 +58,18 @@ the other).
 
 ![Create sync pair](screenshots/07-add-pair-folder-picker.png)
 
+### Changing a pair's local folder ("Edit path" / "Fix path")
+
+If you move or rename the mount (say `/data` becomes `/Backups`), the pair still points at the old path and shows **Folder not found** with a **Fix path** button. **Edit path** on any pair does the same thing. Nothing is synced or deleted for a pair whose folder is missing.
+
+Pick the new folder and the app first **checks it against what was synced, without changing anything**:
+
+- **All items found:** **Use this folder** re-points the pair. Nothing is re-downloaded or deleted, and the pair's history is kept.
+- **Some items missing:** you see how many (with examples). If more than 25% are missing you must tick a confirmation. The deletion safety check still applies to the next sync.
+- **Empty, or almost everything missing** (for example the old folder lived inside the container and is gone): the pair can't just be re-pointed, because that would look like you deleted everything. **Cancel** is the default. The alternative is **Re-sync from Drive**, which resets this pair's sync history and downloads everything into the new folder. The dialog shows how much was synced and how much space is free. Nothing is removed from Proton Drive.
+
+Device syncs are not changed here: use their own edit dialog.
+
 ### "Real-time" sync
 
 Every pair syncs in "real time". The engine watches the Proton Drive event feed and

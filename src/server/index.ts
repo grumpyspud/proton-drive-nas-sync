@@ -791,11 +791,16 @@ app.put('/api/settings', requireAuth, (req, res) => {
     res.json({ transferConcurrency: n });
 });
 
-app.get('/api/pairs', requireAuth, (_req, res) => {
+app.get('/api/pairs', requireAuth, async (_req, res) => {
     const db = new SyncDB(syncDbPath());
     try {
         // Device pairs are surfaced under /api/device-syncs, not as folder pairs.
-        res.json({ pairs: db.listPairs().filter((p) => p.deviceUid === null) });
+        const pairs = db.listPairs().filter((p) => p.deviceUid === null);
+        // localAvailable lets the UI flag a pair whose folder vanished (unmounted/moved volume).
+        const withState = await Promise.all(
+            pairs.map(async (p) => ({ ...p, localAvailable: await stat(p.localDir).then((s) => s.isDirectory(), () => false) })),
+        );
+        res.json({ pairs: withState });
     } finally {
         db.close();
     }

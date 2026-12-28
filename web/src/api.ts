@@ -1,4 +1,4 @@
-import type { Conflict, Device, DeviceSync, DirListing, DriveTrashItem, DuplicateGroup, ErrorLogEntry, ErrorLogStatus, IgnoredGroup, LocalVolume, Pair, StorageInfo, SyncSummary, TrashItem } from './types';
+import type { Conflict, Device, DeviceSync, DirListing, DriveTrashItem, DuplicateGroup, ErrorLogEntry, ErrorLogStatus, IgnoredGroup, LocalVolume, Pair, RelocateReport, StorageInfo, SyncSummary, TrashItem } from './types';
 
 function getDeviceId(): string {
     try {
@@ -172,6 +172,14 @@ export function updatePair(id: string, settings: PairSettings): Promise<{ pair: 
 
 export function removePair(id: string): Promise<{ ok: boolean }> {
     return request(`/api/pairs/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+export function verifyRelocate(id: string, localDir: string): Promise<{ report: RelocateReport }> {
+    return request(`/api/pairs/${encodeURIComponent(id)}/relocate/verify`, { method: 'POST', body: JSON.stringify({ localDir }) });
+}
+
+export function relocatePair(id: string, localDir: string, mode: 'keep' | 'resync', confirmMissing = false): Promise<{ pair: Pair; report: RelocateReport; mode: string }> {
+    return request(`/api/pairs/${encodeURIComponent(id)}/relocate`, { method: 'POST', body: JSON.stringify({ localDir, mode, confirmMissing }) });
 }
 
 export function startSync(id: string): Promise<{ started: boolean }> {

@@ -6,6 +6,24 @@ export interface Pair {
     lastSyncAt: number | null;
     dedupeEnabled: boolean;
     dedupeMinBytes: number;
+    /** False when the pair's local folder is missing (unmounted or moved volume). */
+    localAvailable?: boolean;
+}
+
+export interface RelocateReport {
+    verdict: 'match' | 'partial' | 'empty';
+    newDir: string;
+    tracked: number;
+    trackedFiles: number;
+    trackedBytes: number;
+    matched: number;
+    mtimeDiffers: number;
+    changed: number;
+    missing: number;
+    extra: number;
+    missingPct: number;
+    missingSample: string[];
+    freeBytes: number | null;
 }
 
 export interface Device {

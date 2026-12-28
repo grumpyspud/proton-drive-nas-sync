@@ -8,6 +8,7 @@ import { ErrorLogModal } from './ErrorLogModal';
 import { BackupModal } from './BackupModal';
 import { DuplicatesModal } from './DuplicatesModal';
 import { ConflictsModal } from './ConflictsModal';
+import { RelocatePairModal } from './RelocatePairModal';
 import { CreatePairModal } from './CreatePairModal';
 import { ActivityLogModal } from './ActivityLogModal';
 import { SignOutModal } from './SignOutModal';
@@ -56,6 +57,7 @@ export function Dashboard({ uid, theme, onToggleTheme, onLogout, appAuthEnabled,
     const [reconnecting, setReconnecting] = useState(false);
     const [transferConcurrency, setTransferConcurrency] = useState(3);
     const [showCreatePair, setShowCreatePair] = useState(false);
+    const [relocateTarget, setRelocateTarget] = useState<Pair | null>(null);
     const [showActivityLog, setShowActivityLog] = useState(false);
     const [showErrorLog, setShowErrorLog] = useState(false);
     const [showSignOut, setShowSignOut] = useState(false);
@@ -624,6 +626,14 @@ export function Dashboard({ uid, theme, onToggleTheme, onLogout, appAuthEnabled,
                                                     {p.driveFolderName || 'My Files (root)'}
                                                 </div>
                                                 <div className="pair-dir">{p.localDir}</div>
+                                                {p.localAvailable === false && (
+                                                    <div className="pair-missing">
+                                                        ⚠ Folder not found (unmounted or moved?). Nothing will sync or be deleted for this pair until it is back.{' '}
+                                                        <button className="btn btn-primary btn-sm" onClick={() => setRelocateTarget(p)}>
+                                                            Fix path
+                                                        </button>
+                                                    </div>
+                                                )}
                                             </div>
                                             <div className="pair-actions">
                                                 <button className="btn btn-primary btn-sm" onClick={() => onSync(p.id)} disabled={syncing || paused}>
@@ -631,6 +641,9 @@ export function Dashboard({ uid, theme, onToggleTheme, onLogout, appAuthEnabled,
                                                 </button>
                                                 <button className="btn btn-ghost btn-sm" onClick={() => setTrashPair(p)}>
                                                     Trash
+                                                </button>
+                                                <button className="btn btn-ghost btn-sm" onClick={() => setRelocateTarget(p)} title="Point this pair at a different local folder">
+                                                    Edit path
                                                 </button>
                                                 <button className="btn btn-ghost btn-sm" onClick={() => onRemove(p.id)}>
                                                     Remove
@@ -669,6 +682,7 @@ export function Dashboard({ uid, theme, onToggleTheme, onLogout, appAuthEnabled,
             {showLogs && <LogsModal onClose={() => setShowLogs(false)} />}
             {showActivityLog && <ActivityLogModal items={items} totalItems={totalItems} onClose={() => setShowActivityLog(false)} />}
             {showErrorLog && <ErrorLogModal onClose={() => { setShowErrorLog(false); void loadErrorStatus(); }} />}
+            {relocateTarget && <RelocatePairModal pair={relocateTarget} volumes={localVolumes} onDone={reload} onClose={() => setRelocateTarget(null)} />}
             {showCreatePair && <CreatePairModal volumes={localVolumes} pairs={pairs} onCreated={reload} onClose={() => setShowCreatePair(false)} />}
             {showDevices && <DeviceSyncsModal volumes={localVolumes} onClose={() => setShowDevices(false)} />}
             {dedupePair && <DuplicatesModal pair={dedupePair} onClose={() => setDedupePair(null)} />}
