@@ -53,6 +53,8 @@ export function Dashboard({ uid, theme, onToggleTheme, onLogout, appAuthEnabled,
     const [conflictCounts, setConflictCounts] = useState<Record<string, number>>({});
     const [hashingPair, setHashingPair] = useState<{ pairId: string; done: number; total: number } | null>(null);
     const hashingRef = useRef(false);
+    // The last message set by a sync-error event, so sync-ok only clears that one (not an unrelated action error).
+    const syncErrorMsg = useRef<string | null>(null);
     const pendingDedupePair = useRef<Pair | null>(null);
     const [reconnecting, setReconnecting] = useState(false);
     const [transferConcurrency, setTransferConcurrency] = useState(3);
@@ -297,8 +299,17 @@ export function Dashboard({ uid, theme, onToggleTheme, onLogout, appAuthEnabled,
                     void loadErrorStatus();
                     void loadConflicts();
                     break;
+                case 'sync-ok':
+                    // A clean tick (possibly with nothing to do) clears a stale sync error.
+                    if (syncErrorMsg.current !== null) {
+                        const stale = syncErrorMsg.current;
+                        syncErrorMsg.current = null;
+                        setError((cur) => (cur === stale ? null : cur));
+                    }
+                    break;
                 case 'sync-error':
                     setSyncing(false);
+                    syncErrorMsg.current = ev.message;
                     setError(ev.message);
                     setActive(new Map());
                     setOverall(null);

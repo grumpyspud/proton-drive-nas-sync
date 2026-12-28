@@ -1913,6 +1913,12 @@ async function schedulerTick(): Promise<void> {
             }
         }
 
+        // A tick that skipped clean pairs or synced everything without error is
+        // the all-clear: tell the UI so a stale sync-error (e.g. "Source
+        // unavailable" from before the path was fixed) clears even though no
+        // sync-start was emitted for the no-op tick.
+        if (allSynced && !lastSyncErrored && !syncing && !paused && !pendingDeletion) broadcast({ type: 'sync-ok' });
+
         // Persist the processed event ID only after every triggered sync ran
         // cleanly (or there were no syncs to run).
         if (allSynced && scope !== null && processedId !== null && processedId !== savedId) {

@@ -57,6 +57,8 @@ export type SyncProgressEvent =
     | { type: 'item'; action: SyncAction; relPath: string; message?: string }
     | { type: 'sync-complete'; pairId: string; summary: SyncSummary }
     | { type: 'sync-error'; message: string }
+    /** A scheduler tick finished with every pair clean or synced OK (nothing failed). Lets the UI drop a stale sync-error. */
+    | { type: 'sync-ok' }
     | { type: 'sync-paused' }
     | { type: 'sync-resumed' }
     | { type: 'sync-stopped' }
