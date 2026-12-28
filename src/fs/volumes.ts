@@ -35,7 +35,8 @@ function isSystemMountPoint(mp: string): boolean {
 
 /**
  * Docker creates an anonymous volume for every VOLUME path in the image that
- * the user did not mount (the Dockerfile declares /data). It shows up in
+ * the user did not mount (older images declared VOLUME /data; other images
+ * or compose files may still declare their own). It shows up in
  * mountinfo as a real mount, but its source is a 64-hex-named directory under
  * `.../volumes/<id>/_data` inside Docker's own storage - not the user's NAS.
  * Treat it as "nothing mounted" so /data stays hidden until a real bind mount

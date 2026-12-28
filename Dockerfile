@@ -7,7 +7,8 @@
 #
 # Multi-stage build -> a single runtime image.
 #   /config: session blob, sync database, encryption keyfile (mount it)
-#   /data:   the local folders you pair with Drive folders (mount it)
+#   Your NAS folders: bind-mount them anywhere (conventionally /data or
+#   /data/<name>). The image declares no /data volume of its own.
 # =============================================================================
 
 # ---- Stage 1: install dependencies + build the React frontend --------------
@@ -44,13 +45,13 @@ COPY --from=build /app/vendor ./vendor
 COPY --from=build /app/src ./src
 COPY --from=build /app/web/dist ./web/dist
 
-RUN mkdir -p /config /data
+RUN mkdir -p /config
 
 EXPOSE 8787
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
     CMD node -e "const p=process.env.PDN_HTTP==='true'?'http':'https'; process.env.NODE_TLS_REJECT_UNAUTHORIZED='0'; fetch(p+'://127.0.0.1:'+(process.env.PDN_PORT||8787)+'/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 
-VOLUME ["/config", "/data"]
+VOLUME ["/config"]
 
 CMD ["node", "node_modules/tsx/dist/cli.mjs", "src/server/index.ts"]

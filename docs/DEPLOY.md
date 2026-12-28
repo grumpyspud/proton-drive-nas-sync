@@ -18,9 +18,9 @@ persistent paths:
 
 The app only offers folders that are actually bind-mounted into the container.
 `/data` is the conventional mount point, not a requirement: any path works (for
-example `/Backups`). If nothing is mounted at `/data`, it is hidden from the UI
-(Docker's empty placeholder volume is ignored), and if nothing at all is
-mounted the app shows "No storage is mounted" and will not create pairs.
+example `/Backups`). The image does not declare a `/data` volume, so an unmounted `/data` does not
+exist inside the container (older images created an empty placeholder volume,
+which the app also ignores). If nothing at all is mounted the app shows "No storage is mounted" and will not create pairs.
 
 The container runs as **root** by default (so bind-mounted NAS folders are
 writable out of the box). See [Security](#security) for hardening options.

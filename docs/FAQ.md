@@ -297,7 +297,7 @@ must do so under GPL-3.0 and make the source available.
 
 No. `/data` is only the conventional mount point. The app lists whatever you
 bind-mount into the container (for example `/Backups` or `/data/photos`) and
-only accepts pairs inside those mounts. An unmounted `/data` is hidden, and if
+only accepts pairs inside those mounts. The image declares no `/data` volume of its own, and if
 nothing is mounted the app says so instead of offering a path inside the
 container that would be lost on update.
 
