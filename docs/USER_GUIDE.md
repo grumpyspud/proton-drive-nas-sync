@@ -242,8 +242,8 @@ The **Local storage** card sits above the **Proton Drive Storage** card and show
 every data volume bind-mounted into the container (for example a single `/data`,
 or separate `/data/photos` and `/data/documents` shares), with per-volume
 used/total and a fill bar. The container's own storage and `/config` are excluded
-automatically (older images' empty placeholder `/data` volume is ignored too). If no storage is mounted at all, the card is hidden and the Create Pair
-dialog tells you to bind-mount a folder first.
+automatically (older images' empty placeholder `/data` volume is ignored too). If no storage is mounted at all, the card says so right away (no need to open
+the Create Pair dialog) and the dialog tells you to bind-mount a folder first.
 
 ## Proton Drive Storage
 

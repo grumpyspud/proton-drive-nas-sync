@@ -35,6 +35,8 @@ export function Dashboard({ uid, theme, onToggleTheme, onLogout, appAuthEnabled,
     const [error, setError] = useState<string | null>(null);
     const [storage, setStorage] = useState<StorageInfo | null>(null);
     const [localVolumes, setLocalVolumes] = useState<LocalVolume[]>([]);
+    // True once /api/storage/local has answered, so an empty list means "nothing mounted" rather than "not loaded yet".
+    const [localLoaded, setLocalLoaded] = useState(false);
     const [trashPair, setTrashPair] = useState<Pair | null>(null);
     const [driveTrashOpen, setDriveTrashOpen] = useState(false);
     const [paused, setPaused] = useState(false);
@@ -116,6 +118,7 @@ export function Dashboard({ uid, theme, onToggleTheme, onLogout, appAuthEnabled,
     const loadLocalStorage = useCallback(async () => {
         try {
             setLocalVolumes((await getLocalStorage()).volumes);
+            setLocalLoaded(true);
         } catch {
             /* non-critical */
         }
@@ -607,7 +610,7 @@ export function Dashboard({ uid, theme, onToggleTheme, onLogout, appAuthEnabled,
                 </section>
 
                 <section className="col col-side">
-                    {localVolumes.length > 0 && <LocalStorageCard volumes={localVolumes} />}
+                    {localLoaded && <LocalStorageCard volumes={localVolumes} />}
                     {storage && <StorageCard storage={storage} onOpenTrash={() => setDriveTrashOpen(true)} />}
                     <div className="card">
                         <h2>Folder pairs</h2>
@@ -773,6 +776,11 @@ function LocalStorageCard({ volumes }: { volumes: LocalVolume[] }) {
     return (
         <div className="card">
             <h2>Local storage</h2>
+            {volumes.length === 0 && (
+                <div className="storage-warning">
+                    No storage is mounted. Bind-mount a host folder into the container (for example <code>./data:/data</code>) and restart before creating a pair.
+                </div>
+            )}
             {volumes.map((v) => {
                 const pct = v.totalBytes > 0 ? Math.min(100, (v.usedBytes / v.totalBytes) * 100) : 0;
                 return (
