@@ -87,6 +87,15 @@ export function FolderBrowser({ mode, value, placeholder, onChange, volumes }: P
         return volumes[0] ?? '';
     }
 
+    // True when `p` is a mounted volume or inside one (so it can be chosen as-is,
+    // including the volume root itself, not only its subfolders).
+    function inVolume(p: string): boolean {
+        return (volumes ?? []).some((v) => {
+            const vp = v.endsWith('/') ? v.slice(0, -1) : v;
+            return p === vp || p.startsWith(`${vp}/`);
+        });
+    }
+
     // Local mode can only create folders inside a mounted volume; with no
     // storage mounted there is nowhere on the NAS to put one, so hide the action.
     const canCreate = mode === 'drive' || (volumes?.length ?? 0) > 0;
@@ -116,6 +125,18 @@ export function FolderBrowser({ mode, value, placeholder, onChange, volumes }: P
                     <span className="browser-icon">🏠</span>
                     <span className="browser-name">My Files (entire drive)</span>
                     {value === '' && <span className="browser-check">✓</span>}
+                </button>
+            )}
+            {mode === 'local' && listing && inVolume(listing.path) && (
+                <button
+                    type="button"
+                    className={`browser-row browser-root${value === listing.path ? ' selected' : ''}`}
+                    onClick={() => onChange(listing.path)}
+                    title="Select the folder you are currently browsing"
+                >
+                    <span className="browser-icon">📂</span>
+                    <span className="browser-name">Use this folder: {listing.path}</span>
+                    {value === listing.path && <span className="browser-check">✓</span>}
                 </button>
             )}
             {error && <div className="browser-note browser-error">{error}</div>}
