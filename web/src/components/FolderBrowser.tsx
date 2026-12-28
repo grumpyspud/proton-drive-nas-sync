@@ -87,6 +87,10 @@ export function FolderBrowser({ mode, value, placeholder, onChange, volumes }: P
         return volumes[0] ?? '';
     }
 
+    // Local mode can only create folders inside a mounted volume; with no
+    // storage mounted there is nowhere on the NAS to put one, so hide the action.
+    const canCreate = mode === 'drive' || (volumes?.length ?? 0) > 0;
+
     return (
         <div className="browser">
             <input value={value} placeholder={placeholder} readOnly spellCheck={false} title="Navigate using the list below" />
@@ -134,7 +138,7 @@ export function FolderBrowser({ mode, value, placeholder, onChange, volumes }: P
                 )}
                 {loading && <div className="browser-note">Loading…</div>}
             </div>
-            {(showNew ? (
+            {canCreate && (showNew ? (
                     <div className="browser-new">
                         <input
                             autoFocus
