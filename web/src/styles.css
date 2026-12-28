@@ -1983,9 +1983,21 @@ select.select:focus {
 
 
 .pair-missing {
-    margin-top: 6px;
-    font-size: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 10px;
+    padding: 8px 12px;
+    background: var(--tag-warn-bg);
     color: var(--tag-warn-fg);
+    border: 1px solid var(--warning);
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+}
+
+.pair-missing .btn {
+    flex-shrink: 0;
 }
 
 .relocate-sample {

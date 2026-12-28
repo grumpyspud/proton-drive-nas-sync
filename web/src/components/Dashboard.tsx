@@ -626,14 +626,6 @@ export function Dashboard({ uid, theme, onToggleTheme, onLogout, appAuthEnabled,
                                                     {p.driveFolderName || 'My Files (root)'}
                                                 </div>
                                                 <div className="pair-dir">{p.localDir}</div>
-                                                {p.localAvailable === false && (
-                                                    <div className="pair-missing">
-                                                        ⚠ Folder not found (unmounted or moved?). Nothing will sync or be deleted for this pair until it is back.{' '}
-                                                        <button className="btn btn-primary btn-sm" onClick={() => setRelocateTarget(p)}>
-                                                            Fix path
-                                                        </button>
-                                                    </div>
-                                                )}
                                             </div>
                                             <div className="pair-actions">
                                                 <button className="btn btn-primary btn-sm" onClick={() => onSync(p.id)} disabled={syncing || paused}>
@@ -650,6 +642,14 @@ export function Dashboard({ uid, theme, onToggleTheme, onLogout, appAuthEnabled,
                                                 </button>
                                             </div>
                                         </div>
+                                        {p.localAvailable === false && (
+                                            <div className="pair-missing">
+                                                <span>⚠ Folder not found (unmounted or moved?). Nothing will sync or be deleted for this pair until it is back.</span>
+                                                <button className="btn btn-primary btn-sm" onClick={() => setRelocateTarget(p)}>
+                                                    Fix path
+                                                </button>
+                                            </div>
+                                        )}
                                         <div className="pair-settings">
                                             {hashingPair && hashingPair.pairId === p.id ? (
                                                 <button className="btn btn-primary btn-sm" disabled>
