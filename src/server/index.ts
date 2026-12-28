@@ -23,6 +23,7 @@ import { diffLocal, localDiffEmpty, type LocalDiff } from '../engine/localDiff';
 import { pollEvents } from '../proton/events';
 import { mapEventsToTargets, type SyncTarget } from '../engine/mapping';
 import { DeletionTripwireError } from '../engine/safety';
+import { verifyRelocation, EXTRA_CONFIRM_MISSING_PCT } from '../engine/relocate';
 import { recycleDuplicates, scanDuplicates } from '../engine/duplicates';
 import { resolveConflictKeep } from '../engine/conflicts';
 import { sha1OfFile } from '../fs/files';
@@ -855,6 +856,97 @@ app.patch('/api/pairs/:id', requireAuth, (req, res) => {
         };
         db.upsertPair(updated);
         res.json({ pair: updated });
+    } finally {
+        db.close();
+    }
+});
+
+// ---- relocate a pair to a different local folder (mount moved/renamed) ----
+
+/** Shared guards for verify + apply. Returns the pair, or null after replying. */
+function relocateGuards(req: Request, res: Response): { pair: Pair; newDir: string } | null {
+    const pair = getPairOrNull(req.params.id as string);
+    if (!pair) {
+        res.status(404).json({ error: 'Pair not found' });
+        return null;
+    }
+    if (pair.deviceUid || pair.deviceSyncId) {
+        res.status(400).json({ error: 'Device syncs cannot be relocated here: change the folder on the device sync instead.' });
+        return null;
+    }
+    const raw = ((req.body ?? {}) as { localDir?: string }).localDir;
+    const newDir = typeof raw === 'string' ? raw.trim() : '';
+    if (!newDir) {
+        res.status(400).json({ error: 'localDir is required' });
+        return null;
+    }
+    if (!isSafeLocalPath(newDir)) {
+        const vols = dataMountPaths().join(', ');
+        res.status(400).json({ error: vols ? `Local folder must be inside a mounted volume (${vols}).` : NO_STORAGE_MESSAGE });
+        return null;
+    }
+    if (syncing || pendingDeletion || hashJobs.has(pair.id)) {
+        res.status(409).json({ error: 'A sync, hash job or deletion review is in progress: wait for it to finish.' });
+        return null;
+    }
+    if (pairIdFor(newDir, pair.driveFolderName) !== pair.id && listPairsOrEmpty().some((p) => p.id === pairIdFor(newDir, pair.driveFolderName))) {
+        res.status(409).json({ error: 'A pair with that local folder and Drive folder already exists.' });
+        return null;
+    }
+    return { pair, newDir };
+}
+
+function listPairsOrEmpty(): Pair[] {
+    const db = new SyncDB(syncDbPath());
+    try {
+        return db.listPairs();
+    } finally {
+        db.close();
+    }
+}
+
+// Read-only: compare a candidate folder to the pair's stored baseline.
+app.post('/api/pairs/:id/relocate/verify', requireAuth, async (req, res) => {
+    const g = relocateGuards(req, res);
+    if (!g) return;
+    const db = new SyncDB(syncDbPath());
+    try {
+        res.json({ report: await verifyRelocation(db, g.pair, g.newDir) });
+    } catch (err) {
+        res.status(400).json({ error: (err as Error).message });
+    } finally {
+        db.close();
+    }
+});
+
+// Apply. The folder is re-verified server-side; an "empty" folder can only be
+// applied with mode "resync" (drop the baseline, download from Drive).
+app.post('/api/pairs/:id/relocate', requireAuth, async (req, res) => {
+    const g = relocateGuards(req, res);
+    if (!g) return;
+    const mode = ((req.body ?? {}) as { mode?: string }).mode === 'resync' ? 'resync' : 'keep';
+    const confirmMissing = ((req.body ?? {}) as { confirmMissing?: boolean }).confirmMissing === true;
+    const db = new SyncDB(syncDbPath());
+    try {
+        const report = await verifyRelocation(db, g.pair, g.newDir);
+        if (mode === 'keep' && report.verdict === 'empty') {
+            res.status(409).json({ error: 'That folder is empty or missing most of the synced files. Choose "Re-sync from Drive" instead.', report });
+            return;
+        }
+        if (mode === 'keep' && report.missing > 0 && report.missingPct > EXTRA_CONFIRM_MISSING_PCT && !confirmMissing) {
+            res.status(409).json({ error: `${report.missing} synced items are missing at that folder. Confirm to continue.`, needsConfirm: true, report });
+            return;
+        }
+        if (syncing || pendingDeletion) {
+            res.status(409).json({ error: 'A sync started while verifying: try again.' });
+            return;
+        }
+        const pair = db.relocatePair(g.pair.id, pairIdFor(g.newDir, g.pair.driveFolderName), g.newDir, mode === 'resync');
+        lastFullScanAt.delete(g.pair.id);
+        logger.info(`relocate: pair ${g.pair.id} -> ${pair.id} (${g.pair.localDir} -> ${g.newDir}) mode=${mode} missing=${report.missing}/${report.tracked}`);
+        res.json({ pair, report, mode });
+    } catch (err) {
+        res.status(400).json({ error: (err as Error).message });
     } finally {
         db.close();
     }

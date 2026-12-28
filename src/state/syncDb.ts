@@ -318,6 +318,39 @@ export class SyncDB {
         this.db.prepare('DELETE FROM pairs WHERE id = ?').run(id);
     }
 
+    /**
+     * Re-point a pair at a different local folder. The pair id is a hash of
+     * (localDir, driveFolderName), so the id changes too: everything keyed by it
+     * is moved in ONE transaction (all-or-nothing). With `resync` the stored
+     * baseline is dropped instead of moved, so the next sync is a first sync
+     * (missing local files download; nothing is read as "deleted locally").
+     * Throws if a pair with `newId` already exists.
+     */
+    relocatePair(oldId: string, newId: string, newDir: string, resync: boolean): Pair {
+        const pair = this.getPair(oldId);
+        if (!pair) throw new Error('Pair not found');
+        if (newId !== oldId && this.getPair(newId)) throw new Error('A pair with that local folder and Drive folder already exists');
+        const tables = ['nodes', 'dir_mtimes', 'dupe_ignored', 'conflicts'];
+        this.db.exec('BEGIN IMMEDIATE');
+        try {
+            // Stale rows under the new id (e.g. from an older removed pair) must not collide.
+            if (newId !== oldId) for (const t of tables) this.db.prepare(`DELETE FROM ${t} WHERE pair_id = ?`).run(newId);
+            if (resync) {
+                for (const t of tables) this.db.prepare(`DELETE FROM ${t} WHERE pair_id = ?`).run(oldId);
+            } else if (newId !== oldId) {
+                for (const t of tables) this.db.prepare(`UPDATE ${t} SET pair_id = ? WHERE pair_id = ?`).run(newId, oldId);
+            }
+            this.db
+                .prepare('UPDATE pairs SET id = ?, local_dir = ?, last_sync_at = ? WHERE id = ?')
+                .run(newId, newDir, resync ? null : pair.lastSyncAt, oldId);
+            this.db.exec('COMMIT');
+        } catch (err) {
+            this.db.exec('ROLLBACK');
+            throw err;
+        }
+        return { ...pair, id: newId, localDir: newDir, lastSyncAt: resync ? null : pair.lastSyncAt };
+    }
+
     upsertDeviceSync(ds: DeviceSync): void {
         this.db
             .prepare(
